@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🔗 Free URL Shortner</title>
+    <style>
+        /* ===== GLOBAL STYLES ===== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 40px 35px;
+            max-width: 580px;
+            width: 100%;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+        }
+        h1 { text-align: center; color: #fff; font-size: 28px; margin-bottom: 4px; }
+        .brand { text-align: center; color: rgba(255,255,255,0.3); font-size: 12px; margin-bottom: 24px; }
+        .brand span { color: rgba(162,155,254,0.6); }
+        .subtitle { text-align: center; color: rgba(255,255,255,0.6); font-size: 14px; margin-bottom: 28px; }
+        .input-group { display: flex; flex-direction: column; gap: 12px; }
+        input[type="url"] {
+            padding: 14px 18px;
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 14px;
+            font-size: 16px;
+            background: rgba(255,255,255,0.06);
+            color: #fff;
+            outline: none;
+            transition: 0.3s;
+        }
+        input[type="url"]::placeholder { color: rgba(255,255,255,0.35); }
+        input[type="url"]:focus {
+            border-color: #6c5ce7;
+            background: rgba(255,255,255,0.08);
+            box-shadow: 0 0 0 4px rgba(108,92,231,0.15);
+        }
+        .expiry-section {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .expiry-section label { color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 500; }
+        .expiry-section input[type="date"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            font-size: 15px;
+            background: rgba(255,255,255,0.06);
+            color: #fff;
+            outline: none;
+            min-width: 160px;
+            cursor: pointer;
+        }
+        .expiry-section input[type="date"]:focus { border-color: #6c5ce7; }
+        .expiry-section input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+        .expiry-section .clear-date {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.3s;
+            white-space: nowrap;
+        }
+        .expiry-section .clear-date:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        .expiry-hint { color: rgba(255,255,255,0.3); font-size: 12px; margin-top: 4px; }
+        .btn-shorten {
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 6px;
+        }
+        .btn-shorten:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,92,231,0.4); }
+        .btn-shorten:active { transform: scale(0.97); }
+        #result {
+            display: none;
+            margin-top: 25px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        #result label { color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 10px; }
+        .link-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 12px 16px;
+            border-radius: 12px;
+            flex-wrap: wrap;
+        }
+        .link-box a { flex: 1; color: #a29bfe; word-break: break-all; text-decoration: none; font-size: 14px; font-weight: 500; min-width: 120px; }
+        .link-box a:hover { text-decoration: underline; }
+        .btn-copy {
+            background: #00b894;
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.3s;
+            white-space: nowrap;
+        }
+        .btn-copy:hover { background: #00a381; transform: scale(1.03); }
+        .expiry-info { color: rgba(255,255,255,0.4); font-size: 12px; margin-top: 10px; text-align: center; }
+        #loading { display: none; text-align: center; margin-top: 18px; color: rgba(255,255,255,0.6); font-size: 14px; }
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid #a29bfe;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #errorMsg { color: #ff6b6b; font-size: 14px; margin-top: 10px; display: none; text-align: center; }
+        .footer { text-align: center; margin-top: 25px; font-size: 12px; color: rgba(255,255,255,0.25); }
+        .footer a { color: rgba(255,255,255,0.4); text-decoration: none; }
+        .footer a:hover { color: #a29bfe; }
+        .footer .powered { color: rgba(255,255,255,0.15); margin-top: 6px; font-size: 11px; }
+        .footer .powered span { color: rgba(162,155,254,0.4); }
+        @media (max-width: 480px) {
+            .container { padding: 25px 20px; }
+            h1 { font-size: 22px; }
+            .expiry-section { flex-direction: column; align-items: stretch; }
+            .expiry-section input[type="date"] { min-width: unset; }
+            .link-box { flex-direction: column; align-items: stretch; }
+            .btn-copy { width: 100%; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🔗 Short Link</h1>
+        <div class="brand">by <span>Sukdev Mondal</span> · powered by <span>Orestry Group</span></div>
+        
+        <p class="subtitle">Shorten any URL with custom expiry</p>
+
+        <div class="input-group">
+            <input type="url" id="longUrl" placeholder="https://example.com/very/long/url" autofocus />
+            <div class="expiry-section">
+                <label for="expiryDate">⏳ Expiry:</label>
+                <input type="date" id="expiryDate" />
+                <button class="clear-date" onclick="clearExpiryDate()">✕ Clear</button>
+            </div>
+            <div class="expiry-hint" id="expiryHint">📌 If no date selected, link never expires</div>
+            <button class="btn-shorten" onclick="shortenUrl()">🚀 Shorten</button>
+        </div>
+
+        <div id="loading"><span class="spinner"></span> Generating...</div>
+        <div id="errorMsg"></div>
+
+        <div id="result">
+            <label>✅ Your Short Link:</label>
+            <div class="link-box">
+                <a id="shortLink" href="#" target="_blank"></a>
+                <button class="btn-copy" onclick="copyLink()">📋 Copy</button>
+            </div>
+            <div class="expiry-info" id="expiryInfo"></div>
+        </div>
+
+        <div class="footer">
+            ⚡ Completely Free · Open Source · Use on any domain
+            <div class="powered">Developed by <span>Sukdev Mondal</span> · <span>Orestry Group</span></div>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // 🧬 ENCRYPTION ENGINE (XOR + Base64) – Domain-based key
+        // ================================================================
+        function getDomainKey() {
+            const domain = window.location.hostname || 'localhost';
+            let key = '';
+            for (let i = 0; i < 32; i++) {
+                key += domain[i % domain.length];
+                if (i % 8 === 7) key += '!';
+            }
+            return key.padEnd(32, '#').substring(0, 32);
+        }
+
+        function encrypt(data) {
+            const key = getDomainKey();
+            let result = '';
+            for (let i = 0; i < data.length; i++) {
+                const charCode = data.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+                result += String.fromCharCode(charCode);
+            }
+            return btoa(result).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decrypt(encoded) {
+            const key = getDomainKey();
+            try {
+                let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+                while (base64.length % 4) base64 += '=';
+                const decoded = atob(base64);
+                let result = '';
+                for (let i = 0; i < decoded.length; i++) {
+                    const charCode = decoded.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+                    result += String.fromCharCode(charCode);
+                }
+                return result;
+            } catch (e) { return null; }
+        }
+
+        // ================================================================
+        // 📦 PACKAGING (URL + Expiry)
+        // ================================================================
+        function packData(url, expiryTimestamp) {
+            return JSON.stringify({ url: url, exp: expiryTimestamp || null });
+        }
+
+        function unpackData(encrypted) {
+            try {
+                const decoded = decrypt(encrypted);
+                if (!decoded) return null;
+                const data = JSON.parse(decoded);
+                if (data.exp && Date.now() > data.exp) return null;
+                return data.url;
+            } catch (e) { return null; }
+        }
+
+        // ================================================================
+        // 📅 EXPIRY FUNCTIONS
+        // ================================================================
+        function getExpiryTimestamp() {
+            const dateInput = document.getElementById('expiryDate');
+            if (!dateInput.value) return null;
+            const date = new Date(dateInput.value);
+            date.setHours(23, 59, 59, 999);
+            return date.getTime();
+        }
+
+        function clearExpiryDate() {
+            document.getElementById('expiryDate').value = '';
+            document.getElementById('expiryHint').textContent = '📌 If no date selected, link never expires';
+            document.getElementById('expiryHint').style.color = 'rgba(255,255,255,0.3)';
+        }
+
+        document.getElementById('expiryDate').addEventListener('change', function() {
+            const hint = document.getElementById('expiryHint');
+            if (this.value) {
+                const date = new Date(this.value);
+                const formatted = date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+                hint.textContent = `📅 This link will expire on ${formatted} at 11:59 PM`;
+                hint.style.color = 'rgba(255,255,255,0.6)';
+            } else {
+                hint.textContent = '📌 If no date selected, link never expires';
+                hint.style.color = 'rgba(255,255,255,0.3)';
+            }
+        });
+
+        // ================================================================
+        // 🎯 SHORTEN FUNCTION
+        // ================================================================
+        function shortenUrl() {
+            const urlInput = document.getElementById('longUrl');
+            const url = urlInput.value.trim();
+            const errorEl = document.getElementById('errorMsg');
+            const loadingEl = document.getElementById('loading');
+            const resultEl = document.getElementById('result');
+
+            errorEl.style.display = 'none';
+            if (!url) {
+                errorEl.textContent = '⚠️ Please enter a URL!';
+                errorEl.style.display = 'block';
+                return;
+            }
+            try { new URL(url); } catch (e) {
+                errorEl.textContent = '⚠️ Please enter a valid URL (with http/https)';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            loadingEl.style.display = 'block';
+            resultEl.style.display = 'none';
+
+            setTimeout(() => {
+                const expiryTimestamp = getExpiryTimestamp();
+                const packed = packData(url, expiryTimestamp);
+                const shortCode = encrypt(packed);
+                const shortUrl = window.location.href.split('#')[0] + '#!code=' + shortCode;
+
+                const linkEl = document.getElementById('shortLink');
+                linkEl.textContent = shortUrl;
+                linkEl.href = shortUrl;
+
+                const infoEl = document.getElementById('expiryInfo');
+                if (expiryTimestamp) {
+                    const date = new Date(expiryTimestamp);
+                    const formatted = date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+                    infoEl.textContent = `⏳ This link will expire on ${formatted} at 11:59 PM`;
+                } else {
+                    infoEl.textContent = '♾️ This link never expires';
+                }
+
+                resultEl.style.display = 'block';
+                loadingEl.style.display = 'none';
+                urlInput.value = '';
+            }, 500);
+        }
+
+        // ================================================================
+        // 📋 COPY FUNCTION
+        // ================================================================
+        function copyLink() {
+            const link = document.getElementById('shortLink').textContent;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(link).then(() => {
+                    const btn = event.target;
+                    const originalText = btn.textContent;
+                    btn.textContent = '✅ Copied!';
+                    setTimeout(() => btn.textContent = originalText, 2000);
+                }).catch(() => fallbackCopy(link));
+            } else {
+                fallbackCopy(link);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            alert('📋 Copied!');
+        }
+
+        // ================================================================
+        // 🔄 REDIRECT HANDLER
+        // ================================================================
+        (function handleRedirect() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#!code=')) {
+                const code = hash.replace('#!code=', '');
+                const originalUrl = unpackData(code);
+
+                if (originalUrl) {
+                    document.body.innerHTML = `
+                        <div style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);padding:20px">
+                            <div style="background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:40px;max-width:500px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.6)">
+                                <div style="font-size:50px;margin-bottom:10px">⏳</div>
+                                <h2 style="color:#fff;margin-bottom:6px">Redirecting...</h2>
+                                <p style="color:rgba(255,255,255,0.4);font-size:13px;word-break:break-all;background:rgba(0,0,0,0.3);padding:10px;border-radius:10px;margin:10px 0">${originalUrl}</p>
+                                <div style="width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top:3px solid #a29bfe;border-radius:50%;animation:spin 1s linear infinite;margin:15px auto"></div>
+                                <a href="${originalUrl}" style="display:inline-block;margin:10px 0 15px;padding:10px 30px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;text-decoration:none;border-radius:30px;font-weight:600;transition:0.3s">Go Now</a>
+                                <div style="margin-top:12px;font-size:10px;color:rgba(255,255,255,0.12)">by Sukdev Mondal · Orestry Group</div>
+                            </div>
+                        </div>
+                        <style>
+                            @keyframes spin { to { transform: rotate(360deg); } }
+                        </style>
+                        <script>
+                            setTimeout(() => { window.location.href = '${originalUrl}'; }, 2500);
+                        <\/script>
+                    `;
+                } else {
+                    document.body.innerHTML = `
+                        <div style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);padding:20px">
+                            <div style="background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:50px;max-width:450px;width:100%;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.6)">
+                                <div style="font-size:60px;margin-bottom:20px">❌</div>
+                                <h2 style="color:#fff;margin-bottom:10px">Invalid or Expired Link</h2>
+                                <p style="color:rgba(255,255,255,0.5);margin-bottom:20px">This short link is no longer valid</p>
+                                <a href="${window.location.href.split('#')[0]}" style="display:inline-block;padding:12px 35px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;text-decoration:none;border-radius:30px;font-weight:600">Go Home</a>
+                                <div style="margin-top:15px;font-size:11px;color:rgba(255,255,255,0.15)">by Sukdev Mondal · Orestry Group</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        })();
+
+        // Enter key support
+        document.getElementById('longUrl').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') shortenUrl();
+        });
+
+        console.log('🔗 Your Unlimited Free Link Shortner loaded!');
+        console.log('👨‍💻 Developed by Sukdev Mondal · Orestry Group');
+        console.log('🌐 Domain-based encryption active');
+    </script>
+</body>
+</html>
